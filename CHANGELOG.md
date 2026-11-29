@@ -7,6 +7,17 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Updating from 1.0.x now brings the authorized apps up to date.** Default
+  origins were only written on install, so an install that started on 1.0.x
+  kept that version's list: SocialGata was never authorized, and
+  `http://localhost:3000` -- a 1.0.0 default, dropped in 1.1.0 -- still was,
+  handing the extension's API to any local server on that port. An update from
+  1.0.x now adds SocialGata and removes that localhost entry, keeping any origin
+  the user added. Updates from 1.1.0 or later are untouched, so a choice made
+  against the current defaults stays made.
+
 ## [1.7.0] — 2026-11-24
 
 ### Added

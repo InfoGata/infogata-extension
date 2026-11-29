@@ -11,6 +11,7 @@ import {
   type CredentialHostMap,
 } from "../src/credential-hosts";
 import { DEFAULT_ORIGIN_LIST } from "../src/defaultOrigins";
+import { migrateOrigins } from "../src/origin-migration";
 import {
   DEFAULT_ACTION_TITLE,
   getBadgeState,
@@ -354,10 +355,20 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onInstalled.addListener(async (details) => {
+    // `origins` is read from storage by `init`; without this an update would
+    // migrate, and inject into, an empty list.
+    await ready;
     if (details.reason === "install") {
+      origins = defaultOrigins;
       await browser.storage.local.set({
         origins: JSON.stringify(defaultOrigins),
       });
+    } else if (details.reason === "update") {
+      const migrated = migrateOrigins(details.previousVersion, origins);
+      if (migrated) {
+        origins = migrated;
+        await browser.storage.local.set({ origins: JSON.stringify(migrated) });
+      }
     }
     const urlPatterns = origins.map((o) => `${o}/*`);
     for (const tab of await browser.tabs.query({ url: urlPatterns })) {
