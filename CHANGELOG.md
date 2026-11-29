@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.1] — 2026-11-28
+
 ### Fixed
 
 - **Updating from 1.0.x now brings the authorized apps up to date.** Default
@@ -269,7 +271,8 @@ First release.
 - The extension's own `Origin` header is stripped from its requests to
   youtube.com, which otherwise rejects them.
 
-[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.7.0...HEAD
+[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.7.1...HEAD
+[1.7.1]: https://github.com/InfoGata/infogata-extension/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/InfoGata/infogata-extension/compare/1.6.2...1.7.0
 [1.6.2]: https://github.com/InfoGata/infogata-extension/compare/1.6.1...1.6.2
 [1.6.1]: https://github.com/InfoGata/infogata-extension/compare/1.6.0...1.6.1
