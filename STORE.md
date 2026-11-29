@@ -80,7 +80,8 @@ describes what is injected on both browsers.
 > reads the request headers of that login window to capture the session
 > credentials the plugin needs. The listener is scoped to that window's tab and
 > the specific domains named in the consent prompt, and is removed as soon as
-> the login finishes or the window closes.
+> the login finishes or the window closes. (Firefox for Android has no windows;
+> there the login is a tab, and the same applies to it.)
 >
 > On Firefox, also used for the hidden youtube.com frame described under
 > `scripting`, in place of the `declarativeNetRequest` rules Chrome uses: to let
@@ -153,6 +154,13 @@ Privacy policy URL: link to `PRIVACY.md` on the repository, or a hosted copy.
 The Firefox build requests `storage`, `tabs`, `webRequest`,
 `webRequestBlocking`, and `<all_urls>`. It does not request `scripting` or
 `declarativeNetRequest`; those are Chrome-only (see above).
+
+The same build runs on Firefox for Android (142 or later, set by
+`gecko_android.strict_min_version`). Android has no `windows` API, so the
+consent prompt and a plugin's login open as tabs there, and the extension
+returns to the app's tab when they close. Closing the prompt tab without
+answering is a refusal, as closing the window is on desktop. Nothing else
+differs, and no permission is added for it.
 
 `browser_specific_settings.gecko.data_collection_permissions` is set to
 `{ required: ["none"] }`.

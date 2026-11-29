@@ -34,8 +34,8 @@ an InfoGata app, because a web page cannot fetch most third-party sites itself
   ours, because there isn't one.
 - **Requests are sent without your cookies by default.** A plugin can nominate a
   site it needs your login for, but it cannot grant itself access: the extension
-  asks you first, in a window that names the exact site, and remembers your
-  answer. You can review and revoke every such decision in the popup.
+  asks you first, in a window that names the exact site (a tab, on Firefox for
+  Android), and remembers your answer. You can review and revoke every such decision in the popup.
 - The extension does not read, log, or retain the contents of these responses.
 
 ## Signing in to a site

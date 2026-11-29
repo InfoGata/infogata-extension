@@ -7,6 +7,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Firefox for Android.** The extension now declares Android support (Firefox
+  142 or later). Android has no `windows` API, and the background script used
+  it at startup, so on Android the extension would install and then do nothing.
+  The consent prompt and a plugin's login now open as tabs there, and closing
+  one returns to the app's tab. Closing the prompt without answering is still a
+  refusal. Desktop is unchanged.
+
 ## [1.7.1] — 2026-11-28
 
 ### Fixed

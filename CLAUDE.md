@@ -69,6 +69,10 @@ every pull request; pushes to `master` also produce the store zips as artifacts.
      window captures credentials
    - Opened by the background script, which awaits the answer; a window closed
      without answering counts as a refusal
+   - Opened through `src/prompt-surface.ts`, as is a plugin's login: a window
+     where `browser.windows` exists, a tab on Firefox for Android, which has no
+     `windows` API. Background code must not call `browser.windows` directly;
+     on Android it is undefined, and a top-level call stops the worker starting
    - Decisions are stored per host in `credentialHosts` and are revocable from
      the popup
 
@@ -145,6 +149,8 @@ exists for the debug page and tests, buffered and capped as before.
   only works where the page's CSP allows inline scripts
 - **Header rewriting**: MV3 uses `declarativeNetRequest` rules; MV2 uses
   blocking `webRequest` listeners
+- **Firefox for Android**: the Firefox build, declared by `gecko_android` (142+).
+  No `windows` API, so prompts and logins are tabs (`src/prompt-surface.ts`)
 
 ## Security Invariants
 

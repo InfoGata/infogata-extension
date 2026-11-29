@@ -294,11 +294,11 @@ const openTab = async (origin: string, url: string): Promise<number> => {
   // full tab the user did not open. A browser extension cannot create an
   // invisible tab, and the site refuses to be framed, so some surface is
   // unavoidable here; the desktop and mobile builds have none.
-  const tab = await browser.tabs.create({
-    url: origin,
-    active: false,
-    pinned: true,
-  });
+  // Firefox for Android has no pinned tabs; if it refuses the property rather
+  // than ignoring it, an unpinned background tab is the next best thing.
+  const tab = await browser.tabs
+    .create({ url: origin, active: false, pinned: true })
+    .catch(() => browser.tabs.create({ url: origin, active: false }));
   if (tab.id === undefined) {
     throw new Error("Could not open a page-context tab");
   }

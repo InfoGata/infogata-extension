@@ -63,6 +63,12 @@ export default defineConfig({
           required: ['none'],
         },
       },
+      // Firefox for Android has no `windows` API; prompts and logins open as
+      // tabs there (src/prompt-surface.ts). 142 is the first Android release
+      // that reads `data_collection_permissions`.
+      gecko_android: {
+        strict_min_version: '142.0',
+      },
     },
   }),
 });

@@ -259,7 +259,8 @@ export interface ManifestAuthentication {
 }
 
 export interface LoginTab {
-  windowTab: Browser.tabs.Tab;
+  /** The tab the login page is loaded in, in its own window where there are windows. */
+  windowTabId: number;
   senderTab: Browser.tabs.Tab;
   auth: ManifestAuthentication;
   foundCookies: boolean;

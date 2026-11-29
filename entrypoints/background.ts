@@ -13,6 +13,11 @@ import {
 import { DEFAULT_ORIGIN_LIST } from "../src/defaultOrigins";
 import { migrateOrigins } from "../src/origin-migration";
 import {
+  activeTabId,
+  openPromptSurface,
+  type PromptSurface,
+} from "../src/prompt-surface";
+import {
   DEFAULT_ACTION_TITLE,
   getBadgeState,
   getRuleKey,
@@ -118,7 +123,7 @@ export default defineBackground(() => {
     hosts: string[];
     requester: string;
     resolve: (allowed: boolean) => void;
-    windowId?: number;
+    surface?: PromptSurface;
   };
 
   const pendingConsents = new Map<string, PendingConsent>();
@@ -173,14 +178,22 @@ export default defineBackground(() => {
       const getURL = browser.runtime.getURL as (path: string) => string;
 
       try {
-        const win = await browser.windows.create({
+        const surface = await openPromptSurface({
           url: `${getURL("/consent.html")}?${params.toString()}`,
-          type: "popup",
-          width: 440,
-          height: 420,
+          popup: { width: 440, height: 420 },
+          returnTo: await activeTabId(),
         });
         const entry = pendingConsents.get(id);
-        if (entry) entry.windowId = win?.id ?? undefined;
+        if (entry) {
+          entry.surface = surface;
+          // A prompt closed without an answer is a refusal, but not a stored
+          // one -- the user dismissed the question rather than answering it.
+          surface.onClosed(() => {
+            if (pendingConsents.get(id) !== entry) return;
+            pendingConsents.delete(id);
+            entry.resolve(false);
+          });
+        }
       } catch (e) {
         // No window means no way to ask, and no way to ask means no.
         console.warn("[InfoGata] Unable to open the consent window:", e);
@@ -223,17 +236,6 @@ export default defineBackground(() => {
     }
     return askForConsent(undecided, requester, kind, detail);
   };
-
-  // A consent window closed without an answer is a refusal, but not a stored
-  // one -- the user dismissed the question rather than answering it.
-  browser.windows.onRemoved.addListener((windowId) => {
-    for (const [id, entry] of pendingConsents) {
-      if (entry.windowId === windowId) {
-        pendingConsents.delete(id);
-        entry.resolve(false);
-      }
-    }
-  });
 
   const isMv3 = import.meta.env.MANIFEST_VERSION === 3;
 
@@ -404,8 +406,8 @@ export default defineBackground(() => {
   };
 
   const sendLoginMessage = (message: LoginMessage) => {
-    if (loginTab?.windowTab.id) {
-      browser.tabs.sendMessage(loginTab.windowTab.id, message);
+    if (loginTab) {
+      browser.tabs.sendMessage(loginTab.windowTabId, message);
     }
   };
 
@@ -608,18 +610,17 @@ export default defineBackground(() => {
     // A previous login's listener and state go before this one replaces them.
     endLogin();
 
-    const win = await browser.windows.create({
+    const surface = await openPromptSurface({
       url: auth.loginUrl,
+      returnTo: senderTab.id,
     });
-    if (!win || !win.tabs) {
-      return;
-    }
-    const tab = win.tabs[0];
-    if (!tab) {
+    const tabId = surface.tabId;
+    if (tabId === undefined) {
+      await surface.close();
       return;
     }
     loginTab = {
-      windowTab: tab,
+      windowTabId: tabId,
       auth: auth,
       senderTab,
       pluginId,
@@ -630,8 +631,8 @@ export default defineBackground(() => {
       headers: {},
       domainHeaders: {},
     };
-    if (auth.loginButton && tab.id) {
-      await executeScript(tab.id, { file: "login-content.js" });
+    if (auth.loginButton) {
+      await executeScript(tabId, { file: "login-content.js" });
       sendLoginMessage({ type: "login-button", selector: auth.loginButton });
     }
     const onBeforeSendHeadersCallback = (
@@ -723,9 +724,7 @@ export default defineBackground(() => {
           domainHeaders: loginTab.domainHeaders,
         });
         endLogin();
-        if (tab.id) {
-          browser.tabs.remove(tab.id);
-        }
+        surface.close();
       }
       return undefined;
     };
@@ -756,24 +755,20 @@ export default defineBackground(() => {
     browser.webRequest.onBeforeSendHeaders.addListener(
       onBeforeSendHeadersCallback,
       {
-        tabId: tab.id,
+        tabId,
         urls: [`${url.origin}/*`, ...urlPatterns],
       },
       extraInfo
     );
 
-    const loginWindowId = win.id;
-    const onLoginWindowRemoved = (windowId: number) => {
-      if (windowId === loginWindowId) endLogin();
-    };
-    browser.windows.onRemoved.addListener(onLoginWindowRemoved);
+    const stopWatchingClose = surface.onClosed(() => endLogin());
 
     endLogin = () => {
       endLogin = () => {};
       browser.webRequest.onBeforeSendHeaders.removeListener(
         onBeforeSendHeadersCallback
       );
-      browser.windows.onRemoved.removeListener(onLoginWindowRemoved);
+      stopWatchingClose();
       loginTab = undefined;
     };
   };
@@ -982,8 +977,9 @@ export default defineBackground(() => {
         break;
       case "consent-decision": {
         // Only the extension's own consent page may answer a prompt. It runs in
-        // a popup window, so it has a `sender.tab` like any page -- the URL is
-        // what distinguishes it from a web page that guessed a pending id.
+        // a popup window (a tab on Firefox for Android), so it has a `sender.tab`
+        // like any page -- the URL is what distinguishes it from a web page that
+        // guessed a pending id.
         const getURL = browser.runtime.getURL as (path: string) => string;
         if (
           sender.id !== browser.runtime.id ||
@@ -997,6 +993,9 @@ export default defineBackground(() => {
         recordConsent(pending.hosts, pending.requester, message.allowed).then(
           () => pending.resolve(message.allowed)
         );
+        // The page closes itself, but a page cannot always close a tab it did
+        // not open -- on Firefox for Android the prompt is a tab.
+        pending.surface?.close();
         break;
       }
       case "get-credential-hosts":

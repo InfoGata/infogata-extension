@@ -675,3 +675,136 @@ describe("streamed requests", () => {
     expect(Buffer.from(received[1].data, "base64").toString()).toBe("body");
   });
 });
+
+/**
+ * Firefox for Android has no `windows` API, so the prompt and the login open as
+ * tabs. The same rules have to hold there: closing the prompt is a refusal, the
+ * login's listener goes with its tab, and the user ends up back on the app.
+ */
+describe("without a windows API (Firefox for Android)", () => {
+  const APP_TAB_ID = 1;
+  let savedWindows: unknown;
+  let createTab: ReturnType<typeof vi.fn>;
+  let removeTab: ReturnType<typeof vi.fn>;
+  let updateTab: ReturnType<typeof vi.fn>;
+  let nextTabId = 500;
+
+  const openedTabs = () =>
+    createTab.mock.calls.map((call) => String(call[0]?.url ?? ""));
+  const consentTabIndex = () =>
+    openedTabs().findIndex((url) => url.includes("consent.html"));
+  const tabIdAt = async (index: number) =>
+    (await createTab.mock.results[index]!.value).id as number;
+  const closeTab = async (tabId: number) => {
+    (fakeBrowser.tabs.onRemoved as any).trigger(tabId, {
+      windowId: 1,
+      isWindowClosing: false,
+    });
+    await flush();
+  };
+  const answerConsentTab = async (allowed: boolean) => {
+    const url = new URL(openedTabs()[consentTabIndex()]!);
+    const id = url.searchParams.get("id")!;
+    const hosts = (url.searchParams.get("hosts") ?? "").split(",");
+    sendToBackground(
+      { type: "consent-decision", id, allowed, hosts },
+      consentSender(id)
+    );
+    await flush();
+  };
+
+  beforeEach(() => {
+    savedWindows = (fakeBrowser as any).windows;
+    (fakeBrowser as any).windows = undefined;
+    nextTabId = 500;
+    createTab = vi.fn(async (props: { url: string }) => ({
+      id: nextTabId++,
+      url: props.url,
+    }));
+    removeTab = vi.fn(async () => {});
+    updateTab = vi.fn(async () => ({}));
+    vi.spyOn(fakeBrowser.tabs, "create").mockImplementation(createTab as any);
+    vi.spyOn(fakeBrowser.tabs, "remove").mockImplementation(removeTab as any);
+    vi.spyOn(fakeBrowser.tabs, "update").mockImplementation(updateTab as any);
+    vi.spyOn(fakeBrowser.tabs, "query").mockImplementation((async (
+      q: { active?: boolean }
+    ) => (q?.active ? [{ id: APP_TAB_ID }] : [])) as any);
+  });
+
+  afterEach(() => {
+    (fakeBrowser as any).windows = savedWindows;
+  });
+
+  it("starts, and asks for consent in a tab", async () => {
+    await start();
+    requestBandcamp();
+    await flush();
+
+    expect(consentTabIndex()).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("closes the prompt tab once answered, and goes back to the app", async () => {
+    await start();
+    requestBandcamp();
+    await flush();
+    const promptTab = await tabIdAt(0);
+    await answerConsentTab(true);
+
+    expect(credentialsUsed()).toBe("include");
+    expect(removeTab).toHaveBeenCalledWith(promptTab);
+    await closeTab(promptTab);
+    expect(updateTab).toHaveBeenCalledWith(APP_TAB_ID, { active: true });
+  });
+
+  it("treats a closed prompt tab as a refusal without recording one", async () => {
+    await start();
+    requestBandcamp();
+    await flush();
+    await closeTab(await tabIdAt(0));
+
+    expect(credentialsUsed()).toBe("omit");
+    expect(await storedHosts()).toEqual({});
+    expect(updateTab).toHaveBeenCalledWith(APP_TAB_ID, { active: true });
+  });
+
+  it("ignores other tabs closing while a prompt is open", async () => {
+    await start();
+    requestBandcamp();
+    await flush();
+    await closeTab(999);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("opens the login in a tab, and drops its listener when the tab closes", async () => {
+    await start({
+      "example.com": { decision: "allow", requester: APP_ORIGIN, decidedAt: 1 },
+    });
+    sendToBackground(
+      {
+        type: "open-login",
+        auth: { loginUrl: "https://example.com/login", cookiesToFind: ["s"] },
+        pluginId: "p1",
+      },
+      pageSender()
+    );
+    await flush();
+
+    expect(openedTabs()).toEqual(["https://example.com/login"]);
+    const onBeforeSendHeaders = (fakeBrowser as any).webRequest
+      .onBeforeSendHeaders;
+    const loginTabId = await tabIdAt(0);
+    const registration = onBeforeSendHeaders.addListener.mock.calls.find(
+      (call: any[]) => call[1]?.tabId === loginTabId
+    );
+    expect(registration).toBeDefined();
+
+    await closeTab(loginTabId);
+    expect(onBeforeSendHeaders.removeListener).toHaveBeenCalledWith(
+      registration[0]
+    );
+    // The app's tab is the one that asked for the login.
+    expect(updateTab).toHaveBeenCalledWith(APP_TAB_ID, { active: true });
+  });
+});
