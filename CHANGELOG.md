@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-11-28
+
 ### Added
 
 - **Firefox for Android.** The extension now declares Android support (Firefox
@@ -283,7 +285,8 @@ First release.
 - The extension's own `Origin` header is stripped from its requests to
   youtube.com, which otherwise rejects them.
 
-[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.7.1...HEAD
+[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.8.0...HEAD
+[1.8.0]: https://github.com/InfoGata/infogata-extension/compare/1.7.1...1.8.0
 [1.7.1]: https://github.com/InfoGata/infogata-extension/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/InfoGata/infogata-extension/compare/1.6.2...1.7.0
 [1.6.2]: https://github.com/InfoGata/infogata-extension/compare/1.6.1...1.6.2
