@@ -68,3 +68,21 @@ describe("checkPoTokenRequest", () => {
     expect(checkPoTokenRequest(YOUTUBE, VIDEO_ID, { requestKey: 5 }).ok).toBe(false);
   });
 });
+
+describe("provider frame urls", () => {
+  it.each(Object.entries(PO_TOKEN_PROVIDERS))(
+    "%s: stays on its origin with the marker first",
+    (origin, provider) => {
+      const url = new URL(provider.frameUrl);
+      expect(url.origin).toBe(origin);
+      // The header rules and listeners match `?<marker>=` straight after the
+      // path, so another parameter ahead of it would leave the frame blocked.
+      expect(url.search.startsWith(`?${PO_TOKEN_MINTER_MARKER}=`)).toBe(true);
+    }
+  );
+
+  it("asks YouTube for the desktop page, not a redirect to m.youtube.com", () => {
+    const url = new URL(PO_TOKEN_PROVIDERS[YOUTUBE]!.frameUrl);
+    expect(url.searchParams.get("app")).toBe("desktop");
+  });
+});

@@ -27,7 +27,11 @@ export const PO_TOKEN_MINTER_MARKER = "infogata-po-minter";
 
 export const PO_TOKEN_PROVIDERS: Record<string, PoTokenProvider> = {
   "https://www.youtube.com": {
-    frameUrl: `https://www.youtube.com/?${PO_TOKEN_MINTER_MARKER}=1`,
+    // `app=desktop`: for a mobile user agent (Firefox for Android) YouTube
+    // otherwise 302s to m.youtube.com, an origin the header rules and frame
+    // matching do not cover. The marker stays first; both match on
+    // `?infogata-po-minter=` straight after the path.
+    frameUrl: `https://www.youtube.com/?${PO_TOKEN_MINTER_MARKER}=1&app=desktop`,
     // Video ids
     bindingPattern: /^[A-Za-z0-9_-]{11}$/,
     challengeCall: "window.ytAtN(",

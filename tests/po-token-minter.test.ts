@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { checkPoTokenRequest } from "../src/po-token-providers";
+import { PO_TOKEN_PROVIDERS, checkPoTokenRequest } from "../src/po-token-providers";
 
 /**
  * Cleanup of the minter's access.
@@ -15,7 +15,7 @@ import { checkPoTokenRequest } from "../src/po-token-providers";
 
 const APP = "https://www.audiogata.com";
 const OTHER_APP = "https://www.videogata.com";
-const MINTER_URL = "https://www.youtube.com/?infogata-po-minter=1";
+const MINTER_URL = PO_TOKEN_PROVIDERS["https://www.youtube.com"]!.frameUrl;
 const VIDEO_ID = "uC8sc0cQa9M";
 const IDLE_MS = 10 * 60_000;
 const FRAMING_RULE_ID = 9001;

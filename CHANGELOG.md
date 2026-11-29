@@ -14,7 +14,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it at startup, so on Android the extension would install and then do nothing.
   The consent prompt and a plugin's login now open as tabs there, and closing
   one returns to the app's tab. Closing the prompt without answering is still a
-  refusal. Desktop is unchanged.
+  refusal. YouTube's token frame asks for the desktop page (`app=desktop`),
+  because for a phone YouTube otherwise redirects it to `m.youtube.com`, where
+  the frame was blocked and playback stopped after about a minute. Desktop is
+  unchanged.
 
 ## [1.7.1] — 2026-11-28
 

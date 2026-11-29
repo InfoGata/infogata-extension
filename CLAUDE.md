@@ -99,7 +99,7 @@ every pull request; pushes to `master` also produce the store zips as artifacts.
      `ytcfg`. `window.InfoGata.mintPoToken(origin, contentBinding, overrides?)`
      takes no site name; everything YouTube-specific is the provider table in
      `po-token-providers.ts`, which also validates every argument
-   - The background adds a hidden `https://www.youtube.com/?infogata-po-minter=1`
+   - The background adds a hidden `https://www.youtube.com/?infogata-po-minter=1&app=desktop`
      iframe to the calling app's tab (through the content script) and runs
      `po-minter.js` in it. That script reads the challenge from the page's own
      inline `window.ytAtN(...)`, uses the BotGuard VM the page itself loaded --
