@@ -12,6 +12,22 @@ body {
   font-family: sans-serif;
 }
 
+/*
+ * Firefox for Android opens the popup as a full page. The desktop panel's
+ * fixed size would leave it a clipped box in one corner, so there the page
+ * takes the screen and scrolls as a whole. See src/platform.ts.
+ */
+html[data-platform="android"] body {
+  width: auto;
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+}
+
+html[data-platform="android"] .popup-content {
+  overflow-y: visible;
+}
+
 .popup-header {
   display: flex;
   align-items: center;

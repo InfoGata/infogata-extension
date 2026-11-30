@@ -93,3 +93,41 @@ describe("popup theme preference", () => {
     expect(theme()).toBeNull();
   });
 });
+
+describe("popup platform", () => {
+  beforeEach(() => {
+    window.close = vi.fn();
+    document.documentElement.removeAttribute("data-platform");
+  });
+
+  const platform = () => document.documentElement.getAttribute("data-platform");
+
+  it("marks Android, where the popup is a full page", async () => {
+    vi.resetModules();
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.runtime, "getPlatformInfo").mockResolvedValue({
+      os: "android",
+      arch: "arm64",
+    } as never);
+    await renderPopup();
+
+    expect(platform()).toBe("android");
+  });
+
+  it("leaves desktop unmarked", async () => {
+    vi.spyOn(fakeBrowser.runtime, "getPlatformInfo").mockResolvedValue({
+      os: "linux",
+      arch: "x86-64",
+    } as never);
+    await renderPopup();
+
+    expect(platform()).toBeNull();
+  });
+
+  it("keeps the desktop layout when platform info is unavailable", async () => {
+    await renderPopup();
+
+    expect(platform()).toBeNull();
+    expect(document.querySelector(".theme-select")).toBeTruthy();
+  });
+});

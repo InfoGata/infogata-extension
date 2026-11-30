@@ -1,6 +1,7 @@
 import { html, render } from "lit-html";
 import { unsafeSVG } from "lit-html/directives/unsafe-svg.js";
 import { DEFAULT_ORIGIN_LIST } from "./defaultOrigins";
+import { markPlatform } from "./platform";
 import type { CredentialHostMap } from "./credential-hosts";
 import { loadDevAutoConsent, storeDevAutoConsent } from "./credential-hosts";
 import { buildRedirectUrl, findMatchingRules, getRuleKey } from "./redirect-utils";
@@ -497,8 +498,9 @@ const getCredentialHosts = async () => {
 };
 
 const init = async () => {
-  // First, so the popup paints in the right theme as early as possible.
-  themePreference = await getThemePreference();
+  // First, so the popup paints in the right theme and size as early as possible.
+  const [preference] = await Promise.all([getThemePreference(), markPlatform()]);
+  themePreference = preference;
   applyTheme(themePreference);
 
   origins = await getOrigins();

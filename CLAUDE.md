@@ -81,6 +81,10 @@ every pull request; pushes to `master` also produce the store zips as artifacts.
    - Offers to open the current page in a matching InfoGata app — the payoff for
      the toolbar badge, and the only surface where a redirect is offered
    - Uses lit-html for reactive UI, re-rendering via `render(page(), document.body)`
+   - Sized as a desktop panel (`30rem × 35rem`). Firefox for Android shows it as
+     a full page instead, so `src/platform.ts` marks `data-platform="android"`
+     and `popup.css` drops the fixed size under it. Extension pages need a
+     viewport `<meta>`, or Android lays them out 980px wide and shrinks them
    - Stores origins and the theme preference in browser.storage.local; redirect
      preferences are owned by the background script and updated by message
 
