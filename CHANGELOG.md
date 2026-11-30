@@ -7,6 +7,17 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.1] — 2026-11-30
+
+### Fixed
+
+- **The popup and consent prompt are readable on Firefox for Android.**
+  Neither page declared a viewport, so Android laid them out at desktop width
+  and shrank them to fit; the popup also kept the desktop panel's fixed size,
+  leaving a clipped box in one corner of the screen. Both pages now declare a
+  viewport, and on Android the popup fills the screen and scrolls. Desktop is
+  unchanged.
+
 ## [1.8.0] — 2026-11-28
 
 ### Added
@@ -285,7 +296,8 @@ First release.
 - The extension's own `Origin` header is stripped from its requests to
   youtube.com, which otherwise rejects them.
 
-[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.8.0...HEAD
+[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.8.1...HEAD
+[1.8.1]: https://github.com/InfoGata/infogata-extension/compare/1.8.0...1.8.1
 [1.8.0]: https://github.com/InfoGata/infogata-extension/compare/1.7.1...1.8.0
 [1.7.1]: https://github.com/InfoGata/infogata-extension/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/InfoGata/infogata-extension/compare/1.6.2...1.7.0
