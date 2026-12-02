@@ -185,6 +185,53 @@ minified output. `npm run zip:firefox` produces it alongside the extension zip
 (`infogata-extension-<version>-sources.zip`), and CI attaches both to every
 master build.
 
+## AMO listing
+
+Summary: `Extension for AudioGata, VideoGata, ReaderGata, and SocialGata`.
+Homepage and support site: https://github.com/InfoGata/infogata-extension.
+
+The "About this extension" field is AMO's limited Markdown: links, bold,
+italic, lists, blockquotes, and code. Raw HTML shows as literal text, and
+headings (`###`) are dropped without a trace, so section titles are bold lines.
+Links are rewritten through AMO's outgoing redirect. The permission paragraph
+answers the "access your data for all websites" install warning; keep it true
+to the `host_permissions` justification above.
+
+```markdown
+**InfoGata Extension** is a companion for the InfoGata apps:
+
+- [AudioGata](https://www.audiogata.com): music
+- [VideoGata](https://www.videogata.com): video
+- [ReaderGata](https://www.readergata.com): reading
+- [SocialGata](https://www.socialgata.com): social feeds
+
+The apps get their content from plugins, and most of the sites those plugins use don't allow a web page to fetch from them directly (CORS). This extension makes those requests on the plugins' behalf, so the apps can do much more than a web page can on its own.
+
+**What it does**
+
+- **Removes CORS restrictions** for plugins running inside the InfoGata apps.
+- **Lets plugins sign in to sites for you**, so they can show your own playlists, libraries and feeds.
+- **Opens pages in the matching app.** When a plugin can show the page you're on, the toolbar icon gets a badge, and the popup offers to open it in the right InfoGata app.
+
+**Your logins stay yours**
+
+- Requests go out **without your cookies by default**. A plugin can ask to use your login for a site, but only you can allow it. The extension asks the first time, naming the exact site, and remembers your answer.
+- You can **review and revoke** every site you've allowed in the extension's popup.
+- The extension **only works on the InfoGata apps** and any sites you add to its list yourself. It does not inject anything into the pages you browse.
+
+**Privacy**
+
+No tracking, no analytics, and no InfoGata server. Nothing is collected or sent anywhere: requests go straight from your browser to the sites your plugins use.
+
+**Why it asks to access your data for all websites**
+
+The sites a plugin fetches from depend on which plugins you install, so the extension can't list them in advance. It only makes the requests a plugin asks for, and only sends your cookies to sites you've allowed.
+
+Works on Firefox for desktop and Firefox for Android (142 or later).
+
+[Source code](https://github.com/InfoGata/infogata-extension) · [Privacy policy](https://github.com/InfoGata/infogata-extension/blob/master/PRIVACY.md)
+```
+
 ## Reviewer notes
 
 Worth stating in the "notes to reviewer" field, since the permission set looks
