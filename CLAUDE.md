@@ -41,6 +41,14 @@ npm run test:coverage  # Run Vitest tests with coverage
 CI (`.github/workflows/ci.yml`) runs the typecheck, the tests, and both builds on
 every pull request; pushes to `master` also produce the store zips as artifacts.
 
+Releases to AMO go through `.github/workflows/release.yml`: pushing a tag equal
+to `package.json`'s version (no `v` prefix, e.g. `1.8.2`) reruns the checks and
+submits the Firefox zip and sources zip with `wxt submit`, using the
+`FIREFOX_EXTENSION_ID`, `FIREFOX_JWT_ISSUER` and `FIREFOX_JWT_SECRET` repo
+secrets. AMO refuses a version it has already seen, so every release needs a
+version bump. Local submits read `.env.submit` (from `wxt submit init`), which is
+gitignored and must stay that way.
+
 ## Architecture
 
 ### Core Components

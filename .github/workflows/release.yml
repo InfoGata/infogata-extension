@@ -1,0 +1,75 @@
+name: Release
+
+# Push a tag matching package.json's version (e.g. `git tag 1.8.2 && git push
+# --tags`) to submit that version to AMO. It goes into review and is published
+# once approved. workflow_dispatch re-runs a release by hand.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit-firefox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # `postinstall` runs `wxt prepare`, which typecheck and vitest depend on.
+      - name: Install
+        run: npm ci
+
+      # AMO refuses a version it has already seen, so a tag that disagrees with
+      # package.json would either fail late or ship under the wrong number.
+      - name: Check tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      # check:bundle inspects both builds' output.
+      - name: Build
+        run: |
+          npm run build
+          npm run build:firefox
+
+      - name: Check production bundle
+        run: npm run check:bundle
+
+      # Also emits the sources zip that AMO reviewers rebuild from.
+      - name: Zip (Firefox)
+        run: npm run zip:firefox
+
+      - name: Submit to AMO
+        run: >
+          npx wxt submit
+          --firefox-zip .output/*-firefox.zip
+          --firefox-sources-zip .output/*-sources.zip
+        env:
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: firefox-release
+          path: .output/*.zip
+          include-hidden-files: true
+          if-no-files-found: ignore
