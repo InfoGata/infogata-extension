@@ -74,7 +74,7 @@ jobs:
       - name: Zip (Firefox)
         run: npm run zip:firefox
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: extension-zips
           path: .output/*.zip
