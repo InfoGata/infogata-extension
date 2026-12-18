@@ -7,6 +7,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-17
+
 ### Added
 
 - **Matching pages can open in their app automatically.** Each site redirect in
@@ -311,7 +313,8 @@ First release.
 - The extension's own `Origin` header is stripped from its requests to
   youtube.com, which otherwise rejects them.
 
-[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.8.1...HEAD
+[Unreleased]: https://github.com/InfoGata/infogata-extension/compare/1.9.0...HEAD
+[1.9.0]: https://github.com/InfoGata/infogata-extension/compare/1.8.1...1.9.0
 [1.8.1]: https://github.com/InfoGata/infogata-extension/compare/1.8.0...1.8.1
 [1.8.0]: https://github.com/InfoGata/infogata-extension/compare/1.7.1...1.8.0
 [1.7.1]: https://github.com/InfoGata/infogata-extension/compare/1.7.0...1.7.1
