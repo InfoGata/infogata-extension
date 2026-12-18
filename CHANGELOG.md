@@ -7,6 +7,21 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Matching pages can open in their app automatically.** Each site redirect in
+  the popup has an "Open automatically" checkbox, off by default. Following a
+  link to the original page from the app still opens the site, and that tab then
+  stays on it; so does going Back to a page that was redirected. A site's
+  front page opens the plugin's, and pages the plugin has an address for open
+  there; any other page on the site is left alone. On Chrome,
+  a page served by the site's own service worker is not redirected.
+
+### Fixed
+
+- The popup could show no site redirects if opening it was what woke the
+  background worker.
+
 ## [1.8.1] — 2026-11-30
 
 ### Fixed

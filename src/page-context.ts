@@ -230,6 +230,10 @@ const parkedTabs = new Map<string, number>();
  */
 const ownedTabs = new Set<number>();
 
+/** Whether this is a tab parked here, which must stay on its site. */
+export const isPageContextTab = (tabId: number): boolean =>
+  ownedTabs.has(tabId);
+
 const tabIsUsable = async (tabId: number, origin: string): Promise<boolean> => {
   try {
     const tab = await browser.tabs.get(tabId);

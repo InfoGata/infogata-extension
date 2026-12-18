@@ -59,6 +59,12 @@ gitignored and must stay that way.
    - Injects content scripts into authorized domains
    - Badges the toolbar icon when a site redirect rule matches the active tab,
      so redirect offers never touch the page itself
+   - Sends a tab to its app unasked where the user turned on "Open
+     automatically" for a rule (`autoRedirectRuleKeys`). `src/auto-redirect.ts`
+     decides, from `webRequest.onBeforeRequest`'s initiator: a link followed in
+     an app that handles the site shows the original, and exempts that tab. Only
+     `patternRedirects` matches and the site's front page (path `/`) count; other
+     pages a site-wide pattern matches have no counterpart in the app
    - Chrome uses service worker, Firefox uses persistent background script
 
 2. **Content Script** (`entrypoints/content-script.ts`)
@@ -179,6 +185,8 @@ These are load-bearing; changing them changes what a hostile plugin can do.
   added to the prompt too.
 - Redirect rules are bound to `sender.url`'s origin at registration, so a site
   cannot register a rule wearing another app's origin, and are capped per origin.
+- Automatic redirects are opt-in per rule, and only for apps still in `origins`.
+  They go through `buildRedirectUrl` like the popup's.
 - `buildRedirectUrl` resolves rather than concatenates: the popup displays
   `appOrigin`, so a path that resolves off that origin is refused.
 - The login flow tears its `onBeforeSendHeaders` listener down (`endLogin`);

@@ -18,10 +18,17 @@ erasable from the extension's popup or by uninstalling the extension.
 | Authorized origins | The list of sites allowed to talk to the extension (by default the four InfoGata apps). You control this list in the popup. |
 | Credential decisions | Which hosts you have allowed or blocked a plugin from using your login for, and which app asked. |
 | Site redirect rules | Rules registered by an InfoGata app so the extension can offer to open a matching page in that app. |
-| Redirect preferences | Whether redirects are on, which rules you have silenced, and your preferred app per plugin. |
+| Redirect preferences | Whether redirects are on, which rules you have silenced, which open automatically, and your preferred app per plugin. |
 | Theme preference | Whether the popup follows your system theme or is pinned to light or dark. |
 
 None of this is transmitted anywhere.
+
+If you turn on "Open automatically" for a site redirect, the extension checks
+the address of each page you navigate to against your rules, on your machine. It
+remembers which addresses it redirected in each open tab, so that going Back
+shows you the original. That list is kept in memory only, and is dropped when the
+tab or the browser closes. A redirect opens the app at an address that identifies
+the page, as clicking the offer in the popup does.
 
 ## What the extension does with network requests
 

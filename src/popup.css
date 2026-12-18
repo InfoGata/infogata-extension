@@ -263,6 +263,11 @@ html[data-platform="android"] .popup-content {
   word-break: break-all;
 }
 
+.redirect-auto {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
 .redirect-actions {
   display: flex;
   align-items: center;

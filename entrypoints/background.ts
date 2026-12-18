@@ -10,6 +10,10 @@ import {
   storeCredentialHosts,
   type CredentialHostMap,
 } from "../src/credential-hosts";
+import {
+  createAutoRedirectTabs,
+  decideAutoRedirect,
+} from "../src/auto-redirect";
 import { DEFAULT_ORIGIN_LIST } from "../src/defaultOrigins";
 import { migrateOrigins } from "../src/origin-migration";
 import {
@@ -24,6 +28,7 @@ import {
   isValidAppOrigin,
 } from "../src/redirect-utils";
 import {
+  isPageContextTab,
   pageContextFetch,
   pageContextHostFor,
 } from "../src/page-context";
@@ -67,6 +72,7 @@ export default defineBackground(() => {
     dismissedRuleKeys: [],
     defaultOrigins: {},
   };
+  const autoRedirectTabs = createAutoRedirectTabs();
   let credentialHosts: CredentialHostMap = {};
   /** Only ever true in a development build; see DEV_AUTO_CONSENT_KEY. */
   let devAutoConsent = false;
@@ -89,6 +95,7 @@ export default defineBackground(() => {
       redirectPreferences = JSON.parse(strPrefs);
     }
     credentialHosts = await loadCredentialHosts();
+    await autoRedirectTabs.load();
     if (import.meta.env.DEV) {
       devAutoConsent = await loadDevAutoConsent();
     }
@@ -382,7 +389,57 @@ export default defineBackground(() => {
 
   // A closed app tab takes its minter frame with it, and the providers' framing
   // protections come back once no tab has one.
-  browser.tabs.onRemoved.addListener((tabId) => onMinterTabRemoved(tabId));
+  browser.tabs.onRemoved.addListener((tabId) => {
+    onMinterTabRemoved(tabId);
+    ready.then(() => autoRedirectTabs.remove(tabId));
+  });
+
+  /**
+   * Opens a page in its app by itself, where the user turned that on for the
+   * rule. `webRequest` rather than `tabs.onUpdated` because it names what
+   * started the navigation, and because it usually beats the page into the
+   * tab's history. Chrome reports nothing here for a page the site's own
+   * service worker serves; those keep the toolbar badge.
+   */
+  const autoRedirect = async (
+    details: Browser.webRequest.OnBeforeRequestDetails
+  ) => {
+    const { tabId, url, method, requestId } = details;
+    if (tabId < 0 || method !== "GET") return;
+    // Not on screen, and may never be.
+    if (details.documentLifecycle === "prerender") return;
+    await ready;
+
+    // Chrome has `initiator`, an origin; Firefox has `originUrl`.
+    const initiator =
+      details.initiator ?? (details as { originUrl?: string }).originUrl;
+    const getURL = browser.runtime.getURL as (path: string) => string;
+    // The extension's own navigations: logins, parked tabs, these redirects.
+    if (initiator && `${initiator}/`.startsWith(getURL("/"))) return;
+    if (tabId === loginTab?.windowTabId || isPageContextTab(tabId)) return;
+
+    const { redirectTo, tab } = decideAutoRedirect(
+      { url, requestId, initiator },
+      autoRedirectTabs.get(tabId),
+      // An app the user has since removed no longer gets to take pages.
+      redirectRules.filter((rule) => origins.includes(rule.appOrigin)),
+      redirectPreferences
+    );
+    const saved = tab && autoRedirectTabs.set(tabId, tab);
+    if (redirectTo) {
+      // Rejects if the tab closed in the meantime.
+      await browser.tabs.update(tabId, { url: redirectTo }).catch(() => {});
+    }
+    await saved;
+  };
+
+  browser.webRequest.onBeforeRequest.addListener(
+    (details) => {
+      void autoRedirect(details);
+      return undefined;
+    },
+    { urls: ["http://*/*", "https://*/*"], types: ["main_frame"] }
+  );
 
   browser.tabs.onUpdated.addListener(async (tabId, info, tab) => {
     if (info.url) onMinterTabNavigated(tabId, info.url);
@@ -922,7 +979,10 @@ export default defineBackground(() => {
         }
         break;
       case "get-redirect-rules":
-        sendResponse({ rules: redirectRules, preferences: redirectPreferences });
+        // Opening the popup can be what wakes the worker, before storage is read.
+        ready.then(() =>
+          sendResponse({ rules: redirectRules, preferences: redirectPreferences })
+        );
         return true;
       case "set-redirect-enabled":
         redirectPreferences.globalEnabled = message.enabled;
@@ -944,6 +1004,13 @@ export default defineBackground(() => {
         );
         saveRedirectRules();
         let prefsChanged = false;
+        if (redirectPreferences.autoRedirectRuleKeys?.includes(message.ruleKey)) {
+          redirectPreferences.autoRedirectRuleKeys =
+            redirectPreferences.autoRedirectRuleKeys.filter(
+              (k) => k !== message.ruleKey
+            );
+          prefsChanged = true;
+        }
         // Drop any dismissed-preference entry for the removed rule
         if (redirectPreferences.dismissedRuleKeys.includes(message.ruleKey)) {
           redirectPreferences.dismissedRuleKeys =
@@ -974,6 +1041,17 @@ export default defineBackground(() => {
           [message.pluginId]: message.appOrigin,
         };
         saveRedirectPreferences();
+        break;
+      case "set-auto-redirect":
+        ready.then(() => {
+          const others = (redirectPreferences.autoRedirectRuleKeys ?? []).filter(
+            (k) => k !== message.ruleKey
+          );
+          redirectPreferences.autoRedirectRuleKeys = message.enabled
+            ? [...others, message.ruleKey]
+            : others;
+          return saveRedirectPreferences();
+        });
         break;
       case "consent-decision": {
         // Only the extension's own consent page may answer a prompt. It runs in

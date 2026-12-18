@@ -1,5 +1,6 @@
 import { html, render } from "lit-html";
 import { unsafeSVG } from "lit-html/directives/unsafe-svg.js";
+import { canAutoRedirect } from "./auto-redirect";
 import { DEFAULT_ORIGIN_LIST } from "./defaultOrigins";
 import { markPlatform } from "./platform";
 import type { CredentialHostMap } from "./credential-hosts";
@@ -184,6 +185,22 @@ const onDismissRule = async (ruleKey: string) => {
   render(page(), document.body);
 };
 
+const onToggleAutoRedirect = async (ruleKey: string, ev: Event) => {
+  const enabled = (ev.target as HTMLInputElement).checked;
+  const others = (redirectPreferences.autoRedirectRuleKeys ?? []).filter(
+    (k) => k !== ruleKey
+  );
+  redirectPreferences.autoRedirectRuleKeys = enabled
+    ? [...others, ruleKey]
+    : others;
+  await browser.runtime.sendMessage({
+    type: "set-auto-redirect",
+    ruleKey,
+    enabled,
+  });
+  render(page(), document.body);
+};
+
 const onRedirectToApp = async (rule: SiteRedirectRule) => {
   if (!currentTab.url || currentTab.id === undefined) return;
   const url = buildRedirectUrl(currentTab.url, rule);
@@ -219,6 +236,7 @@ const redirectEntry = (
 ) => {
   const key = getRuleKey(rule);
   const isDismissed = redirectPreferences.dismissedRuleKeys.includes(key);
+  const showAutoToggle = !isDismissed && canAutoRedirect(rule);
   return html`
     <li class="origin-list-entry redirect-entry ${isDismissed ? "dismissed" : ""}">
       ${showDefaultRadio
@@ -234,6 +252,19 @@ const redirectEntry = (
       <div class="redirect-info">
         <span class="redirect-app-name">${rule.appName}</span>
         <span class="redirect-app-origin">${rule.appOrigin}</span>
+        ${showAutoToggle
+          ? html`<label
+              class="toggle-label redirect-auto"
+              title="Open matching pages in ${rule.appName} without asking. Links to the original page in ${rule.appName} still open the site."
+            >
+              <input
+                type="checkbox"
+                .checked=${redirectPreferences.autoRedirectRuleKeys?.includes(key) ?? false}
+                @change=${(ev: Event) => onToggleAutoRedirect(key, ev)}
+              />
+              <span>Open automatically</span>
+            </label>`
+          : html``}
       </div>
       <div class="redirect-actions">
         ${isDismissed

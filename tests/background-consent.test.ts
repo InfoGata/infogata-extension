@@ -137,6 +137,7 @@ beforeEach(async () => {
     .onBeforeSendHeaders;
   onBeforeSendHeaders.addListener = vi.fn();
   onBeforeSendHeaders.removeListener = vi.fn();
+  (fakeBrowser as any).webRequest.onBeforeRequest.addListener = vi.fn();
 
   // Nor ports: keep the worker's listener so a test can connect one.
   connectListener = undefined;

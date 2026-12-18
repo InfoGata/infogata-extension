@@ -140,4 +140,41 @@ describe("popup current-page redirect section", () => {
 
     expect(ctas()).toHaveLength(0);
   });
+
+  const autoBoxes = () =>
+    [...document.querySelectorAll<HTMLInputElement>(".redirect-auto input")];
+
+  it("turns automatic opening on for one rule, off until then", async () => {
+    await renderPopup("https://example.com/", [rule()], {
+      globalEnabled: true,
+      dismissedRuleKeys: [],
+    });
+
+    expect(autoBoxes().map((box) => box.checked)).toEqual([false]);
+    autoBoxes()[0]!.click();
+    expect(fakeBrowser.runtime.sendMessage).toHaveBeenCalledWith({
+      type: "set-auto-redirect",
+      ruleKey: "https://www.socialgata.com::reddit-plugin",
+      enabled: true,
+    });
+  });
+
+  it("does not offer automatic opening where it could do nothing", async () => {
+    await renderPopup(
+      "https://example.com/",
+      [
+        rule({
+          patternRedirects: undefined,
+          siteMatchPatterns: ["*://archive.org/details/*"],
+        }),
+        rule({ appOrigin: "http://localhost:3000" }),
+      ],
+      {
+        globalEnabled: true,
+        dismissedRuleKeys: ["http://localhost:3000::reddit-plugin"],
+      }
+    );
+
+    expect(autoBoxes()).toHaveLength(0);
+  });
 });

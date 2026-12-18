@@ -39,8 +39,9 @@ directly.
 
 > Reads the active tab's URL for three things: showing a badge on the toolbar
 > icon when an installed plugin can open the current page, offering that
-> redirect in the popup, and navigating the tab if the user accepts. Also used
-> to identify which tab to inject the content script into.
+> redirect in the popup, and navigating the tab if the user accepts, or without
+> asking if the user has turned on "Open automatically" for that redirect (off
+> by default). Also used to identify which tab to inject the content script into.
 >
 > Some sites refuse any request that does not come from one of their own pages.
 > For those, and only for a site the user has explicitly allowed, the extension
@@ -75,8 +76,14 @@ describes what is injected on both browsers.
 
 ### `webRequest`
 
-> Used only during a login flow the user has explicitly approved. When a user
-> agrees to sign in to a site so a plugin can act on their behalf, the extension
+> Reads the address of each top-level page navigation, and the page it was
+> started from, to open matching pages in an InfoGata app where the user has
+> turned on "Open automatically" for that site (off by default). The starting
+> page is what lets a link to the original page in the app still open the site.
+> This only observes; nothing is blocked or altered, and nothing is transmitted.
+>
+> Request headers are read only during a login flow the user has explicitly
+> approved. When a user agrees to sign in to a site so a plugin can act on their behalf, the extension
 > reads the request headers of that login window to capture the session
 > credentials the plugin needs. The listener is scoped to that window's tab and
 > the specific domains named in the consent prompt, and is removed as soon as
@@ -211,7 +218,7 @@ The apps get their content from plugins, and most of the sites those plugins use
 
 - **Removes CORS restrictions** for plugins running inside the InfoGata apps.
 - **Lets plugins sign in to sites for you**, so they can show your own playlists, libraries and feeds.
-- **Opens pages in the matching app.** When a plugin can show the page you're on, the toolbar icon gets a badge, and the popup offers to open it in the right InfoGata app.
+- **Opens pages in the matching app.** When a plugin can show the page you're on, the toolbar icon gets a badge, and the popup offers to open it in the right InfoGata app. You can also have a site's pages open in the app automatically.
 
 **Your logins stay yours**
 

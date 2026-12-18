@@ -35,6 +35,7 @@ export type BackgroundMessage =
   | BackgroundUndismissRedirect
   | BackgroundDeleteRedirect
   | BackgroundSetDefaultRedirectOrigin
+  | BackgroundSetAutoRedirect
   | BackgroundConsentDecision
   | BackgroundGetCredentialHosts
   | BackgroundRevokeCredentialHost
@@ -296,6 +297,8 @@ export interface RedirectPreferences {
   globalEnabled: boolean;
   dismissedRuleKeys: string[];
   defaultOrigins?: Record<string, string>; // pluginId -> chosen appOrigin
+  /** Rules whose pages open in the app without asking. Off unless listed. */
+  autoRedirectRuleKeys?: string[];
 }
 
 export type HookRegisterRedirects = {
@@ -330,6 +333,12 @@ export type BackgroundUndismissRedirect = {
 export type BackgroundDeleteRedirect = {
   type: "delete-redirect";
   ruleKey: string;
+};
+
+export type BackgroundSetAutoRedirect = {
+  type: "set-auto-redirect";
+  ruleKey: string;
+  enabled: boolean;
 };
 
 export type BackgroundSetDefaultRedirectOrigin = {
